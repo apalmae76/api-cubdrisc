@@ -27,15 +27,16 @@ import { DatabaseSurveyRepository } from './survey.repository';
 @Injectable()
 export class DatabaseSurveyQuestionsRepository
   extends BaseRepository
-  implements ISurveyQuestionsRepository {
+  implements ISurveyQuestionsRepository
+{
   private readonly cacheKey = 'Repository:SurveyQuestions:';
   private readonly cacheTime = 15 * 60; // 15 mins
   constructor(
     @InjectRepository(SurveyQuestions)
     private readonly surveyQuestionEntity: Repository<SurveyQuestions>,
-    private readonly surveyRepo: DatabaseSurveyRepository,
     @Inject(REDIS_SERVICE_KEY) private readonly redisService: ApiRedisService,
     @Inject(API_LOGGER_KEY) protected readonly logger: IApiLogger,
+    private readonly surveyRepo: DatabaseSurveyRepository,
   ) {
     super(surveyQuestionEntity, logger);
   }
