@@ -1,106 +1,447 @@
 <html lang='es'>
-  <head>
-    <meta charset='UTF-8' />
-    <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-    <title>Test médico - {{test.name}}</title>
-    <style>
-      /* Tu CSS completo aquí */
-    </style>
-  </head>
-  <body>
-    <div class='page-container'>
-      <div class='header-logo'>
-        <div class='header-title'>
-          <h1>RESULTADO TEST DE RIESGO DE DIABETES - {{test.name}}</h1>
-          <h2>{{test.description}}</h2>
-          <p style='font-size: 10pt; color: #666; margin-top: 5px;'>
-            Fecha de realización: {{dates.completionDate}}
-          </p>
-        </div>
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1.0' />
+  <title>Test médico - {{test.name}}</title>
+  <style>
+    /* 
+    IMPROVED STYLES FOR PAGE BREAK CONTROL
+    */
+    
+    /* ===== RESET AND BASIC CONFIGURATION ===== */
+    * {
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Arial', Helvetica, sans-serif;
+      line-height: 1.4;
+      color: #333333;
+      margin: 0;
+      padding: 20px 25px;
+      font-size: 11pt;
+    }
+    
+    .bold { 
+      font-weight: bold !important; 
+    }
+    
+    .text-center { 
+      text-align: center !important; 
+    }
+    
+    /* ===== PAGE BREAK CONTROL ===== */
+    .page-container {
+      max-width: 100%;
+      position: relative;
+    }
+    
+    /* Prevent these elements from breaking across pages */
+    .no-break {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    
+    .page-break-before {
+      page-break-before: always;
+      break-before: page;
+    }
+    
+    .page-break-after {
+      page-break-after: always;
+      break-after: page;
+    }
+    
+    /* ===== HEADER ===== */
+    .header-title {
+      border-bottom: 2px solid #013264;
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    
+    .header-title h1 {
+      color: #013264;
+      margin: 0 0 5px 0;
+      font-size: 18pt;
+      line-height: 1.2;
+    }
+    
+    .header-title h2 {
+      color: #555555;
+      margin: 0 0 8px 0;
+      font-size: 11pt;
+      font-weight: normal;
+    }
+    
+    .header-date {
+      color: #666666;
+      font-size: 10pt;
+      margin-top: 5px;
+    }
+    
+    /* ===== PATIENT INFO ===== */
+    .paciente-info {
+      background-color: #f0f7ff;
+      border: 1px solid #cce5ff;
+      padding: 15px;
+      border-radius: 4px;
+      margin-bottom: 25px;
+    }
+    
+    .paciente-info h3 {
+      color: #013264;
+      margin: 0 0 12px 0;
+      font-size: 13pt;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed #cce5ff;
+    }
+    
+    .info-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    .info-label {
+      font-weight: bold;
+      color: #444444;
+      width: 190px;
+      padding: 4px 0;
+      vertical-align: top;
+    }
+    
+    .info-value {
+      padding: 4px 0;
+      vertical-align: top;
+    }
+    
+    /* ===== QUESTIONS AND ANSWERS - IMPROVED ===== */
+    .seccion-preguntas {
+      margin-bottom: 25px;
+    }
+    
+    /* Container for question groups that should stay together */
+    .preguntas-grupo {
+      margin-bottom: 15px;
+    }
+    
+    .pregunta-item {
+      margin-bottom: 12px;
+      border: 1px solid #dddddd;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    
+    /* Ensure each complete question stays on one page */
+    .pregunta-completa {
+      page-break-inside: avoid;
+      break-inside: avoid;
+      margin-bottom: 15px;
+    }
+    
+    .pregunta-header {
+      background: #013264;
+      color: white;
+      padding: 8px 12px;
+      font-size: 11pt;
+    }
+    
+    .pregunta-number {
+      background: white;
+      color: #013264;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 50%;
+      margin-right: 8px;
+      font-size: 9pt;
+      display: inline-block;
+      width: 22px;
+      height: 22px;
+      text-align: center;
+      line-height: 18px;
+    }
+    
+    .pregunta-body {
+      background: white;
+      padding: 10px;
+    }
+    
+    .pregunta-texto {
+      font-weight: 500;
+      color: #013264;
+      margin-bottom: 10px;
+      font-size: 10.5pt;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .respuesta-label {
+      font-weight: bold;
+      color: #333333;
+      margin-bottom: 2px;
+      display: block;
+    }
+    
+    .respuesta {
+      color: #333333;
+      padding: 5px 10px;
+      background-color: #e8f4fd;
+      border-left: 3px solid #007bff;
+      font-size: 10pt;
+      margin-bottom: 2px;
+      margin-top: 2px;
+    }
+    
+    .observaciones {
+      margin-top: 2px;
+      padding: 5px 10px;
+      background-color: #fff8e1;
+      border-left: 3px solid #ffc107;
+      font-size: 9.5pt;
+      color: #666666;
+      font-style: italic;
+    }
+    
+    /* ===== RISK SUMMARY ===== */
+    .resumen-riesgo {
+      margin-top: 35px;
+      text-align: center;
+      background-color: #013264;
+      color: white;
+      padding: 25px;
+      border-radius: 8px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    
+    .resumen-riesgo h3 {
+      font-size: 15pt;
+      margin: 0 0 15px 0;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .resumen-puntaje {
+      font-size: 40pt;
+      font-weight: bold;
+      line-height: 1;
+      margin: 10px 0 15px 0;
+      color: #ffc107;
+    }
+    
+    .resumen-estimacion {
+      font-size: 20pt;
+      font-weight: bold;
+      margin: 0 0 8px 0;
+      text-transform: uppercase;
+      padding-top: 15px;
+      border-top: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    
+    .resumen-descripcion {
+      font-size: 10.5pt;
+      line-height: 1.4;
+      margin-top: 8px;
+    }
+    
+    /* ===== SIGNATURE ===== */
+    .firma {
+      margin-top: 50px;
+      text-align: center;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    
+    .linea-firma {
+      width: 300px;
+      height: 0;
+      border-top: 1px solid #013264;
+      margin: 0 auto 5px;
+      padding-top: 40px;
+    }
+    
+    .firma p {
+      margin: 3px 0;
+      font-size: 10pt;
+      line-height: 1.3;
+    }
+    
+    .firma .doctor {
+      font-size: 11pt;
+      font-weight: bold;
+      margin-top: 5px;
+    }
+    
+    /* ===== CUSTOM FOOTER ===== */
+    .custom-footer {
+      margin-top: 35px;
+      text-align: center;
+      font-size: 9pt;
+      color: #666666;
+      padding-top: 15px;
+      border-top: 1px solid #dddddd;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    
+    .custom-footer p {
+      margin: 4px 0;
+    }
+    
+    /* ===== UTILITIES ===== */
+    .mt-1 { margin-top: 5px !important; }
+    .mt-2 { margin-top: 5px !important; }
+    .mt-3 { margin-top: 24px !important; }
+    .mb-1 { margin-bottom: 8px !important; }
+    .mb-2 { margin-bottom: 16px !important; }
+    .mb-3 { margin-bottom: 24px !important; }
+    .pt-1 { padding-top: 8px !important; }
+    .pb-1 { padding-bottom: 8px !important; }
+    
+    /* ===== TO PREVENT QUESTIONS FROM BREAKING ===== */
+    .force-together {
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+    
+    /* If a question is too long, allow internal breaking */
+    .allow-internal-break {
+      page-break-inside: auto;
+      break-inside: auto;
+    }
+    
+    /* Page number style (if html-pdf supports it) */
+    .page-number {
+      position: fixed;
+      bottom: 10px;
+      right: 20px;
+      font-size: 9pt;
+      color: #666;
+    }
+    
+    /* NEW CLASS FOR FORCED PAGE BREAK */
+    .force-page-break {
+      page-break-before: always !important;
+      break-before: page !important;
+      margin-top: 0 !important;
+      padding-top: 0 !important;
+    }
+  </style>
+</head>
+<body>
+  <div class='page-container'>
+    <!-- HEADER -->
+    <div class='header-title'>
+      <h1>RESULTADO TEST DE RIESGO DE DIABETES</h1>
+      <h2>{{test.name}} - {{test.description}}</h2>
+      <div class='header-date'>
+        Fecha de realización: {{dates.completionDate}}
       </div>
+    </div>
 
-      <div class='paciente-info'>
-        <h3>Datos del paciente</h3>
-        <div class='info-grid'>
-          <div class='info-item'>
-            <span class='info-label'>Nombre:</span>
-            {{personSurvey.fullName}}
-          </div>
-          <div class='info-item'>
-            <span class='info-label'>Número de identidad:</span>
-            {{personSurvey.ci}}
-          </div>
-          <div class='info-item'>
-            <span class='info-label'>Edad:</span>
-            {{personSurvey.age}} años
-          </div>
-          <div class='info-item'>
-            <span class='info-label'>Fecha de nacimiento:</span>
-            {{personSurvey.dateOfBirth}}
-          </div>
-          <div class='info-item'>
-            <span class='info-label'>Médico:</span>
-            {{medic.fullName}}
-          </div>
-          <div class='info-item'>
-            <span class='info-label'>Especialidad:</span>
-            {{medic.medicalSpecialty}}
-          </div>
-        </div>
+    <!-- PATIENT DATA -->
+    <div class='paciente-info no-break'>
+      <h3>Datos del paciente</h3>
+      <table class='info-table'>
+        <tr>
+          <td class='info-label'>Nombre:</td>
+          <td class='info-value'>{{personSurvey.fullName}}</td>
+        </tr>
+        <tr>
+          <td class='info-label'>Número de identidad:</td>
+          <td class='info-value'>{{personSurvey.ci}}</td>
+        </tr>
+        <tr>
+          <td class='info-label'>Edad:</td>
+          <td class='info-value'>{{personSurvey.age}} años</td>
+        </tr>
+        <tr>
+          <td class='info-label'>Fecha de nacimiento:</td>
+          <td class='info-value'>{{personSurvey.dateOfBirth}}</td>
+        </tr>
+        {{#if medic.fullName}}
+        <tr>
+          <td class='info-label'>Médico:</td>
+          <td class='info-value'>{{medic.fullName}}</td>
+        </tr>
+        <tr>
+          <td class='info-label'>Especialidad:</td>
+          <td class='info-value'>{{medic.medicalSpecialty}}</td>
+        </tr>
+        {{/if}}
+      </table>
+    </div>
+
+    <!-- RISK SUMMARY - ENSURE IT DOES NOT BREAK -->
+    <div class='resumen-riesgo no-break'>
+      <h3>PUNTAJE TOTAL OBTENIDO</h3>
+      <div class='resumen-puntaje'>
+        {{personSurvey.totalScore}}
       </div>
+      <div class='resumen-estimacion'>
+        {{personSurvey.estimatedRisk}}
+      </div>
+      <div class='resumen-descripcion mt-2'>
+        Riesgo de desarrollar diabetes: 
+        <span class='bold'>{{personSurvey.estimatedRiskPercent}}%</span>.
+        {{personSurvey.estimatedRiskDescription}}
+      </div>
+    </div>
 
-      <div class='seccion-preguntas'>
+    <!-- FORCE PAGE BREAK HERE - Questions will always start on a new page -->
+    <div class='page-break-before force-page-break'></div>
+
+    <!-- QUESTIONS AND ANSWERS - WITH IMPROVED PAGE BREAK CONTROL -->
+    <div class='seccion-preguntas'>
+      <div class='preguntas-grupo'>
         {{#each answeredQuestions}}
+        <div class='pregunta-completa force-together'>
           <div class='pregunta-item'>
             <div class='pregunta-header'>
               <span class='pregunta-number'>{{this.questionOrder}}</span>
-              {{this.question}}
+              <span>Pregunta {{this.questionOrder}}</span>
             </div>
             <div class='pregunta-body'>
               <div class='pregunta-texto'>
-                Respuesta:
+                {{this.question}}
               </div>
-              <div class='respuesta'>
-                {{this.answer}}
-              </div>
-              {{#if this.educationalTip}}
-                <div class='observaciones'>
-                  <span class='strong'>Consejo educacional:</span>
-                  {{this.educationalTip}}
+              
+              <div class='mt-1'>
+                <span class='respuesta-label'>Respuesta:</span>
+                <div class='respuesta'>
+                  {{this.answer}}
                 </div>
+              </div>
+              
+              {{#if this.educationalTip}}
+              <div class='observaciones mt-2'>
+                <span class='bold'>Consejo educacional:</span>
+                {{this.educationalTip}}
+              </div>
               {{/if}}
             </div>
           </div>
+        </div>
         {{/each}}
       </div>
-
-      <div class='resumen-riesgo'>
-        <h3>PUNTAJE TOTAL OBTENIDO:</h3>
-        <div class='resumen-puntaje'>
-          {{personSurvey.totalScore}}
-        </div>
-        <div class='resumen-estimacion'>
-          {{personSurvey.estimatedRisk}}
-        </div>
-        <div class='resumen-descripcion'>
-          Riesgo de desarrollar diabetes: 
-          <span class='strong'>{{personSurvey.estimatedRiskPercent}}%</span>.
-          {{personSurvey.estimatedRiskDescription}}
-        </div>
-      </div>
-
-      <div class='firma'>
-        <div class='linea-firma'></div>
-        <p><span class='strong'>Dr.</span> {{medic.fullName}}</p>
-        <p>{{medic.medicalSpecialty}}</p>
-      </div>
-
-      <div class='footer'>
-        <p>Documento generado el {{dates.generationDate}} - Confidencial</p>
-        {{#if dates.canRepeatDate}}
-          <p>Próximo test recomendado: {{dates.canRepeatDate}}</p>
-        {{/if}}
-      </div>
     </div>
-  </body>
+
+    <!-- SIGNATURE -->
+    {{#if medic.fullName}}
+    <div class='firma no-break'>
+      <div class='linea-firma'></div>
+      <p class='doctor'>Dr. {{medic.fullName}}</p>
+      <p>{{medic.medicalSpecialty}}</p>
+    </div>
+    {{/if}}
+
+    <!-- CUSTOM FOOTER -->
+    <div class='custom-footer no-break'>
+      <p>Documento generado el {{dates.generationDate}} - Confidencial</p>
+      {{#if dates.canRepeatDate}}
+      <p>Próximo test recomendado posterior al día: {{dates.canRepeatDate}}</p>
+      {{/if}}
+    </div>
+  </div>
+</body>
 </html>

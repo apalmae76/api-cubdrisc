@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   PersonCreateModel,
@@ -15,7 +15,9 @@ import { PageDto } from '../common/dtos/page.dto';
 import { PageMetaDto } from '../common/dtos/pageMeta.dto';
 import { SYSTEM_USER_ID } from '../common/utils/constants';
 import { Person } from '../entities/person.entity';
-import { ApiLoggerService } from '../services/logger/logger.service';
+import { IApiLogger } from '../services/logger/logger.interface';
+import { API_LOGGER_KEY } from '../services/logger/logger.module';
+import { REDIS_SERVICE_KEY } from '../services/redis/redis.module';
 import { ApiRedisService } from '../services/redis/redis.service';
 import { BaseRepository } from './base.repository';
 
@@ -28,8 +30,8 @@ export class DatabasePersonRepository
   constructor(
     @InjectRepository(Person)
     private readonly personEntity: Repository<Person>,
-    private readonly redisService: ApiRedisService,
-    protected readonly logger: ApiLoggerService,
+    @Inject(REDIS_SERVICE_KEY) private readonly redisService: ApiRedisService,
+    @Inject(API_LOGGER_KEY) protected readonly logger: IApiLogger,
   ) {
     super(personEntity, logger);
   }

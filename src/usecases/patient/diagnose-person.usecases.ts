@@ -2,7 +2,7 @@ import {
   BadRequestException,
   NotFoundException,
   StreamableFile,
-  UnprocessableEntityException,
+  UnprocessableEntityException
 } from '@nestjs/common';
 import { JobOptions, Queue } from 'bull';
 import { EmailJobData } from 'src/domain/adapters/email-job-data';
@@ -24,8 +24,10 @@ import { DatabaseUserRepository } from 'src/infrastructure/repositories/user.rep
 import ContextStorageService, {
   ContextStorageServiceKey,
 } from 'src/infrastructure/services/context/context.interface';
-import { ApiLoggerService } from 'src/infrastructure/services/logger/logger.service';
+import { IApiLogger } from 'src/infrastructure/services/logger/logger.interface';
+import { API_LOGGER_KEY } from 'src/infrastructure/services/logger/logger.module';
 import { PdfGeneratorService } from 'src/infrastructure/services/pdf-generator/pdf-generator.service';
+import { REDIS_SERVICE_KEY } from 'src/infrastructure/services/redis/redis.module';
 import { ApiRedisService } from 'src/infrastructure/services/redis/redis.service';
 import { InjectWithToken } from 'src/infrastructure/usecases-proxy/plugin/decorators/inject-with-token.decorator';
 import { InjectableUseCase } from 'src/infrastructure/usecases-proxy/plugin/decorators/injectable-use-case.decorator';
@@ -62,11 +64,12 @@ export class DiagnosePersonUseCases extends UseCaseBase {
     private readonly patientRepo: DatabasePatientRepository,
     private readonly operActionRepo: DatabaseOperatorsActionsRepository,
     private readonly pdfGenerator: PdfGeneratorService,
+    @InjectWithToken(REDIS_SERVICE_KEY)
     private readonly redisService: ApiRedisService,
     @InjectWithToken(ContextStorageServiceKey)
     private readonly contextStorageService: ContextStorageService,
     private readonly dataSource: DataSource,
-    protected readonly logger: ApiLoggerService,
+    @InjectWithToken(API_LOGGER_KEY) protected readonly logger: IApiLogger,
   ) {
     super(logger);
     this.context = `${DiagnosePersonUseCases.name}.`;

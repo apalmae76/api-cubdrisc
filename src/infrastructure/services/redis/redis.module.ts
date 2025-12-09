@@ -1,26 +1,29 @@
 import { Module } from '@nestjs/common';
+import * as IORedis from 'ioredis';
 import { EnvironmentConfigModule } from 'src/infrastructure/config/environment-config/environment-config.module';
 import { EnvironmentConfigService } from 'src/infrastructure/config/environment-config/environment-config.service';
-import { ApiLoggerModule } from '../logger/logger.module';
-import { ApiLoggerService } from '../logger/logger.service';
-import { RedisAdapter } from '../websockets/redis-io.adapter';
+import { getRedisConfForIoAdapter } from './redis.config';
 import { ApiRedisService } from './redis.service';
 
+export const REDIS_SERVICE_KEY = Symbol('REDIS_SERVICE_KEY');
+
 @Module({
+  imports: [EnvironmentConfigModule],
   providers: [
-    ApiRedisService,
     {
-      provide: 'REDIS_ADAPTER',
-      useFactory: (
-        envCfgServ: EnvironmentConfigService,
-        logger: ApiLoggerService,
-      ) => {
-        return new RedisAdapter(envCfgServ, logger);
+      provide: 'REDIS_CLIENT',
+      useFactory: (configService: EnvironmentConfigService) => {
+        const options = getRedisConfForIoAdapter(configService);
+        return new IORedis.Redis(options);
       },
-      inject: [EnvironmentConfigService, ApiLoggerService],
+      inject: [EnvironmentConfigService],
     },
+    {
+      provide: REDIS_SERVICE_KEY,
+      useClass: ApiRedisService,
+    },
+    ApiRedisService,
   ],
-  imports: [EnvironmentConfigModule, ApiLoggerModule],
-  exports: [ApiRedisService],
+  exports: [ApiRedisService, REDIS_SERVICE_KEY],
 })
-export class ApiRedisModule {}
+export class ApiRedisModule { }

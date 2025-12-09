@@ -1,5 +1,7 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
-import { ApiLoggerService } from '../logger/logger.service';
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import { IApiLogger } from '../logger/logger.interface';
+import { API_LOGGER_KEY } from '../logger/logger.module';
+import { REDIS_SERVICE_KEY } from '../redis/redis.module';
 import { ApiRedisService } from '../redis/redis.service';
 import { KEYS_TO_DELETE_ON_UPDATE } from './constants';
 
@@ -9,9 +11,9 @@ export class SystemService implements OnModuleInit {
   private readonly context = `${SystemService.name}.`;
 
   constructor(
-    private readonly redisService: ApiRedisService,
-    private readonly loggerService: ApiLoggerService,
-  ) {}
+    @Inject(REDIS_SERVICE_KEY) private readonly redisService: ApiRedisService,
+    @Inject(API_LOGGER_KEY) private readonly loggerService: IApiLogger,
+  ) { }
 
   async onModuleInit() {
     await this.cleanCacheForSystemKeys();

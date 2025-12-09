@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   UserPhonesCreateModel,
@@ -11,7 +11,9 @@ import { GetGenericAllDto } from '../common/dtos/genericRepo-dto.class';
 import { PageDto } from '../common/dtos/page.dto';
 import { PageMetaDto } from '../common/dtos/pageMeta.dto';
 import { UserPhones } from '../entities/phone.entity';
-import { ApiLoggerService } from '../services/logger/logger.service';
+import { IApiLogger } from '../services/logger/logger.interface';
+import { API_LOGGER_KEY } from '../services/logger/logger.module';
+import { REDIS_SERVICE_KEY } from '../services/redis/redis.module';
 import { ApiRedisService } from '../services/redis/redis.service';
 import { BaseRepository } from './base.repository';
 
@@ -24,8 +26,8 @@ export class DatabasePhoneRepository
   constructor(
     @InjectRepository(UserPhones)
     private readonly userPhonesEntity: Repository<UserPhones>,
-    protected readonly logger: ApiLoggerService,
-    private readonly redisService: ApiRedisService,
+    @Inject(REDIS_SERVICE_KEY) private readonly redisService: ApiRedisService,
+    @Inject(API_LOGGER_KEY) protected readonly logger: IApiLogger,
   ) {
     super(userPhonesEntity, logger);
   }
