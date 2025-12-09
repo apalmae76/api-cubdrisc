@@ -53,7 +53,7 @@ async function bootstrap() {
   app.useGlobalInterceptors(new LoggerInterceptor(logger, cls));
 
   // base routing
-  app.setGlobalPrefix('');
+  app.setGlobalPrefix('api');
 
   // configure some security options
   app.use((req, res, next) => {
@@ -183,9 +183,14 @@ async function bootstrap() {
   console.log(
     `[APP-START] ${appName} started in "${nodeEnv}" env, on port "${port}", version ${appVersion}`,
   );
-
+  const apiUrl = envCfgServ.getBaseUrlWeb();
+  const apiFullUrl = apiUrl.includes('localhost')
+    ? `http://${apiUrl}/api`
+    : `https://${apiUrl}/api`;
   app.listen(port, '0.0.0.0', () => {
-    console.log(`API running on port ${port} - accessible from network`);
+    console.log(
+      `🚀 API running on port ${port} - accessible from network on: ${apiFullUrl}`,
+    );
   });
 }
 

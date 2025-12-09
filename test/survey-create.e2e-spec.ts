@@ -19,6 +19,7 @@ describe('SurveyController (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api');
     await app.init();
 
     authToken = await AuthTestHelper.getValidToken(app);
