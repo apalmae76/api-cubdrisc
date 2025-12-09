@@ -193,7 +193,7 @@ export class PdfGeneratorService {
     personSurvey: PersonSurveyFullModel,
     answeredQuestions: AnswerModel[],
     patient: PatientPanelModel | null = null,
-  ): Promise<string> {
+  ): Promise<Buffer<ArrayBufferLike>> {
     const context = `${this.context}generarPdfTestMedico`;
     try {
       // Preparar datos para el template
@@ -238,7 +238,7 @@ export class PdfGeneratorService {
       );
 
       // Convertir a base64
-      return pdfBuffer.toString('base64');
+      return pdfBuffer;
     } catch (error) {
       this.logger.error(`Error generando PDF médico: ${error.message}`, {
         context,
