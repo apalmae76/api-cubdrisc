@@ -1,0 +1,21 @@
+services:
+  api:
+    image: ${IMAGE_TAG}
+    restart: always
+    container_name: api
+    env_file:
+      - api.env
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.api.loadbalancer.server.port=3002        
+      - traefik.http.routers.api.rule=Host(`cubdrisc.nett.to`) && PathPrefix(`/api`)
+      - traefik.http.routers.api.entrypoints=websecure
+      - traefik.http.routers.api.tls.certresolver=cubdrisc
+    networks:
+      - cubdrisc
+
+networks:
+  cubdrisc:
+    name: cubdrisc
+    external: true
+

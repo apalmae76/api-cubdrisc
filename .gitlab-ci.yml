@@ -15,3 +15,26 @@ build:
   script:
     - docker build -t $IMAGE_TAG .
     - docker push $IMAGE_TAG
+
+deploy:
+  stage: deploy
+  image: kroniak/ssh-client
+  only:
+    refs:
+      - main
+  script:
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo -e "Host *\n\tStrictHostKeyChecking no\n\n" > ~/.ssh/config
+    - echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh $DEPLOY_HOST "if [ ! -d "${DEPLOY_PATH}" ] ; then mkdir -p "${DEPLOY_PATH}"; fi"
+    - scp compose.yml $DEPLOY_HOST:$DEPLOY_PATH/compose.yml
+    - scp ${SETTINGS} $DEPLOY_HOST:$DEPLOY_PATH/api.env
+    - >
+      ssh $DEPLOY_HOST "cd ${DEPLOY_PATH} &&
+      echo IMAGE_TAG=${IMAGE_TAG} > .env &&
+      echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER $CI_REGISTRY --password-stdin &&
+      docker compose up -d &&
+      docker image prune -a -f"
+

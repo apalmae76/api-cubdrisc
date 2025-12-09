@@ -1,0 +1,62 @@
+services:
+  traefik:
+    image: traefik
+    container_name: traefik
+    command:
+      - --log.level=DEBUG
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --accesslog=true
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.web.http.redirections.entryPoint.to=websecure
+      - --entrypoints.web.http.redirections.entryPoint.scheme=https
+      - --certificatesresolvers.cubdrisc.acme.tlschallenge=true
+      - --certificatesresolvers.cubdrisc.acme.email=apalmae76@gmail.com
+      - --certificatesresolvers.cubdrisc.acme.storage=/letsencrypt/acme.json
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - traefik-data:/letsencrypt
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - cubdrisc
+
+  db:
+    image: postgres:17-alpine
+    restart: always
+    container_name: db
+    ports:
+      - 5432:5432    
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - cubdrisc
+
+  cache:
+    image: redis/redis-stack-server:latest
+    restart: always
+    container_name: cache
+    ports:
+      - 6379:6379    
+    volumes:
+      - cache-data:/data
+    networks:
+      - cubdrisc
+
+
+volumes:
+  db-data:
+    name: db-data
+  cache-data:
+    name: cache-data
+  traefik-data:
+    name: traefik-data
+
+networks:
+  cubdrisc:
+    name: cubdrisc
