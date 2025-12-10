@@ -35,13 +35,26 @@ async function bootstrap() {
       crossOriginResourcePolicy: false,
     }),
   );
-
+  const origin = envCfgServ.getListOfAuthorizedAddresses();
   const corsOptions: CorsOptions = {
-    origin: `${envCfgServ.getListOfAuthorizedAddresses()}`,
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS,WEBSOCKET',
+    origin,
+    credentials: true,
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
     preflightContinue: false,
     optionsSuccessStatus: 204,
-    credentials: true,
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'X-Requested-With',
+      'X-API-Version',
+      'X-Client-ID',
+      'Cache-Control',
+      'If-Modified-Since',
+      'version',
+      'app',
+    ],
+    maxAge: 86400,
   };
   app.enableCors(corsOptions);
 
