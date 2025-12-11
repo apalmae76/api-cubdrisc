@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { addYears } from 'date-fns';
 import { existsSync, readFileSync } from 'fs';
 import * as handlebars from 'handlebars';
-import * as pdf from 'html-pdf';
+import * as puppeteer from 'puppeteer';
 import path, { join } from 'path';
 import { PatientPanelModel } from 'src/domain/model/patient';
 import { PersonSurveyFullModel } from 'src/domain/model/personSurvey';
@@ -14,26 +14,16 @@ import { API_LOGGER_KEY } from '../logger/logger.module';
 export interface PdfOptions {
   format?: 'A4' | 'Letter' | 'Legal';
   orientation?: 'portrait' | 'landscape';
-  border?: {
+  margin?: {
     top?: string;
     right?: string;
     bottom?: string;
     left?: string;
   };
-  header?: {
-    height?: string;
-    contents?: string;
-  };
-  footer?: {
-    height?: string;
-    contents?: {
-      default?: string;
-      first?: string;
-      [page: number]: string;
-    };
-  };
+  headerTemplate?: string;
+  footerTemplate?: string;
+  displayHeaderFooter?: boolean;
   timeout?: number;
-  renderDelay?: number;
 }
 
 @Injectable()
@@ -42,11 +32,10 @@ export class PdfGeneratorService {
   private readonly TEMPLATES_DIR: string;
   private compiledTemplates: Map<string, HandlebarsTemplateDelegate> =
     new Map();
+  private browser: puppeteer.Browser | null = null;
 
   constructor(@Inject(API_LOGGER_KEY) private readonly logger: IApiLogger) {
-    // Usamos path.resolve para asegurar que la ruta es absoluta
     this.TEMPLATES_DIR = path.resolve(__dirname, 'templates');
-    // this.TEMPLATES_DIR = join(process.cwd(), 'templates');
     this.logger.debug(
       `Templates directory resolved to: ${this.TEMPLATES_DIR}`,
       {
@@ -56,11 +45,52 @@ export class PdfGeneratorService {
   }
 
   /**
-   * Carga y compila un template desde archivo
+   * Initialize Puppeteer browser (singleton)
+   */
+  private async getBrowser(): Promise<puppeteer.Browser> {
+    if (!this.browser || !this.browser.isConnected()) {
+      this.logger.debug('Launching Puppeteer browser', {
+        context: `${this.context}getBrowser`,
+      });
+
+      this.browser = await puppeteer.launch({
+        headless: true,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-gpu',
+          '--disable-web-security',
+        ],
+        timeout: 30000,
+      });
+
+      this.logger.debug('Puppeteer browser launched successfully', {
+        context: `${this.context}getBrowser`,
+      });
+    }
+    return this.browser;
+  }
+
+  /**
+   * Close browser instance
+   */
+  async closeBrowser(): Promise<void> {
+    if (this.browser) {
+      await this.browser.close();
+      this.browser = null;
+      this.logger.debug('Puppeteer browser closed', {
+        context: `${this.context}closeBrowser`,
+      });
+    }
+  }
+
+  /**
+   * Load and compile template from file
    */
   private loadTemplate(templateName: string): HandlebarsTemplateDelegate {
     const context = `${this.context}loadTemplate`;
-    // Verificar si ya está compilado en caché
+
     if (this.compiledTemplates.has(templateName)) {
       return this.compiledTemplates.get(templateName)!;
     }
@@ -68,22 +98,17 @@ export class PdfGeneratorService {
     const templatePath = join(this.TEMPLATES_DIR, `${templateName}.html`);
 
     if (!existsSync(templatePath)) {
-      throw new Error(`Template not found: ${templatePath}; check`);
+      throw new Error(`Template not found: ${templatePath}`);
     }
 
     try {
-      // Leer template del archivo
       const templateContent = readFileSync(templatePath, 'utf8');
-
-      // Compilar con Handlebars
       const template = handlebars.compile(templateContent, {
-        noEscape: true, // Para mantener HTML
+        noEscape: true,
         strict: true,
       });
 
-      // Guardar en caché
       this.compiledTemplates.set(templateName, template);
-
       this.logger.debug(`Template "${templateName}" successfully loaded`, {
         context,
       });
@@ -93,12 +118,12 @@ export class PdfGeneratorService {
         context,
         error,
       });
-      throw new Error(`Cant load template: ${templateName}`);
+      throw new Error(`Cannot load template: ${templateName}`);
     }
   }
 
   /**
-   * Genera HTML a partir de template y datos
+   * Render HTML from template and data
    */
   private renderTemplate(templateName: string, data: any): string {
     const context = `${this.context}renderTemplate`;
@@ -106,7 +131,7 @@ export class PdfGeneratorService {
       const template = this.loadTemplate(templateName);
       return template(data);
     } catch (error) {
-      this.logger.error(`Error renderizando template ${templateName}:`, {
+      this.logger.error(`Error rendering template ${templateName}:`, {
         context,
         error,
       });
@@ -115,7 +140,7 @@ export class PdfGeneratorService {
   }
 
   /**
-   * Genera PDF a partir de template HTML
+   * Generate PDF from HTML template using Puppeteer
    */
   async generatePdfFromTemplate(
     templateName: string,
@@ -123,91 +148,80 @@ export class PdfGeneratorService {
     options?: PdfOptions,
   ): Promise<Buffer> {
     const context = `${this.context}generatePdfFromTemplate`;
+    let page: puppeteer.Page | null = null;
+
     try {
       const html = this.renderTemplate(templateName, data);
-      const phantomPath = './node_modules/phantomjs-prebuilt/bin/phantomjs';
-      /*
-      try {
-        const phantomjs = await import('phantomjs-prebuilt');
-        phantomPath = phantomjs.path;
-        this.logger.debug(`Using PhantomJS at: ${phantomPath}`, { context });
-      } catch (phantomError) {
-        this.logger.warn(`phantomjs-prebuilt not found, using default path`, {
-          context,
-          error: phantomError.message,
-        });
-      }
-        */
-      const defaultOptions: pdf.CreateOptions = {
-        format: 'A4',
-        orientation: 'portrait',
-        border: {
-          top: '20mm',
-          right: '15mm',
-          bottom: '20mm',
-          left: '15mm',
-        },
-        type: 'pdf',
-        quality: '100',
-        renderDelay: 3000, // Más tiempo para CSS complejo
-        timeout: 30000,
-        phantomArgs: [
-          '--ignore-ssl-errors=yes',
-          '--web-security=no',
-          '--load-images=yes',
-          '--local-to-remote-url-access=yes',
-        ],
-        phantomPath,
-      };
+      const browser = await this.getBrowser();
 
-      // Fusionar opciones personalizadas
-      const border =
-        typeof defaultOptions.border === 'object'
-          ? { ...defaultOptions.border, ...options?.border }
-          : { ...options?.border };
-      const pdfOptions: pdf.CreateOptions = {
-        ...defaultOptions,
-        ...options,
-        border,
-      };
+      page = await browser.newPage();
 
-      // Generar PDF
-      return new Promise((resolve, reject) => {
-        pdf.create(html, pdfOptions).toBuffer((error, buffer) => {
-          if (error) {
-            this.logger.error(`Error generando PDF: ${error.message}`, {
-              context,
-            });
-            reject(error);
-          } else {
-            this.logger.debug(
-              `PDF generado exitosamente (${buffer.length} bytes)`,
-              { context },
-            );
-            resolve(buffer);
-          }
-        });
+      // Set page content
+      await page.setContent(html, {
+        waitUntil: 'networkidle0',
+        timeout: options?.timeout || 30000,
       });
+
+      // Configure PDF options
+      const pdfOptions: puppeteer.PDFOptions = {
+        format: options?.format || 'A4',
+        landscape: options?.orientation === 'landscape',
+        printBackground: true,
+        margin: {
+          top: options?.margin?.top || '20mm',
+          right: options?.margin?.right || '15mm',
+          bottom: options?.margin?.bottom || '20mm',
+          left: options?.margin?.left || '15mm',
+        },
+        displayHeaderFooter: options?.displayHeaderFooter || false,
+        headerTemplate: options?.headerTemplate || '',
+        footerTemplate: options?.footerTemplate || '',
+        timeout: options?.timeout || 30000,
+      };
+
+      // Generate PDF
+      const pdfData = await page.pdf(pdfOptions);
+
+      let pdfBuffer: Buffer;
+      if (pdfData instanceof Buffer) {
+        pdfBuffer = pdfData;
+      } else if (pdfData instanceof Uint8Array) {
+        // Convertir Uint8Array a Buffer
+        pdfBuffer = Buffer.from(pdfData);
+      } else {
+        // Fallback: convertir a Buffer de cualquier manera
+        pdfBuffer = Buffer.from(pdfData as any);
+      }
+
+      this.logger.debug(
+        `PDF generated successfully (${pdfBuffer.length} bytes)`,
+        { context },
+      );
+      return pdfBuffer;
     } catch (error) {
-      this.logger.error(`Error en generatePdfFromTemplate: ${error.message}`, {
+      this.logger.error(`Error in generatePdfFromTemplate: ${error.message}`, {
         context,
         error: error.stack,
       });
       throw error;
+    } finally {
+      if (page && !page.isClosed()) {
+        await page.close();
+      }
     }
   }
 
   /**
-   * Genera PDF del test médico
+   * Generate medical test PDF
    */
   async generarPdfTestMedico(
     personSurvey: PersonSurveyFullModel,
     answeredQuestions: AnswerModel[],
     patient: PatientPanelModel | null = null,
-  ): Promise<Buffer<ArrayBufferLike>> {
+  ): Promise<Buffer> {
     const context = `${this.context}generarPdfTestMedico`;
     try {
-      // Preparar datos para el template
+      // Prepare data for template
       const pdfData = {
         test: {
           name: personSurvey.surveyName,
@@ -223,60 +237,58 @@ export class PdfGeneratorService {
         context,
       });
 
-      // Generar PDF usando el template "test-medico"
+      // Convert Handlebars footer to Puppeteer footer template
+      const footerTemplate = `
+        <div style="text-align: center; font-size: 8pt; color: #666; padding-top: 10px; border-top: 1px solid #ddd; width: 100%;">
+          Page <span class="pageNumber"></span> of <span class="totalPages"></span> | Confidential Document
+        </div>
+      `;
+
+      // Generate PDF using "test-medico" template
       const pdfBuffer = await this.generatePdfFromTemplate(
         'test-medico',
         pdfData,
         {
           format: 'A4',
-          border: {
+          margin: {
             top: '20mm',
             right: '15mm',
             bottom: '20mm',
             left: '15mm',
           },
-          footer: {
-            height: '15mm',
-            contents: {
-              default: `
-              <div style="text-align: center; font-size: 8pt; color: #666; padding-top: 10px; border-top: 1px solid #ddd;">
-                Página {{page}} de {{pages}} | Documento confidencial
-              </div>
-            `,
-            },
-          },
+          displayHeaderFooter: true,
+          footerTemplate: footerTemplate,
         },
       );
 
-      // Convertir a base64
       return pdfBuffer;
     } catch (error) {
-      this.logger.error(`Error generando PDF médico: ${error.message}`, {
+      this.logger.error(`Error generating medical PDF: ${error.message}`, {
         context,
         error: error.stack,
       });
-      throw new Error(`No se pudo generar el PDF: ${error.message}`);
+      throw new Error(`Failed to generate PDF: ${error.message}`);
     }
   }
 
   /**
-   * Métodos auxiliares para formatear datos
+   * Helper methods for data formatting
    */
   private formatPersonSurveyData(personSurvey: PersonSurveyFullModel): any {
     return {
       ...personSurvey,
-      fullName: personSurvey.fullName || 'No especificado',
-      ci: personSurvey.ci || 'No especificado',
-      age: personSurvey.age || 'No especificado',
+      fullName: personSurvey.fullName || 'Not specified',
+      ci: personSurvey.ci || 'Not specified',
+      age: personSurvey.age || 'Not specified',
       dateOfBirth: personSurvey.dateOfBirth
         ? new Date(personSurvey.dateOfBirth).toLocaleDateString('es-ES', {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
           })
-        : 'No especificado',
+        : 'Not specified',
       totalScore: personSurvey.totalScore || 0,
-      estimatedRisk: personSurvey.estimatedRisk || 'No determinado',
+      estimatedRisk: personSurvey.estimatedRisk || 'Not determined',
       estimatedRiskPercent: personSurvey.estimatedRiskPercent || 0,
       estimatedRiskDescription: personSurvey.estimatedRiskDescription || '',
     };
@@ -286,7 +298,7 @@ export class PdfGeneratorService {
     return answeredQuestions.map((aq, index) => ({
       ...aq,
       questionOrder: index + 1,
-      answer: aq.answer || 'Sin respuesta',
+      answer: aq.answer || 'No answer',
       educationalTip: aq.educationalTip || '',
     }));
   }
@@ -330,7 +342,7 @@ export class PdfGeneratorService {
   }
 
   /**
-   * Método para generar y guardar PDF en disco
+   * Generate and save PDF to disk
    */
   async generateAndSavePdf(
     templateName: string,
@@ -345,27 +357,34 @@ export class PdfGeneratorService {
       options,
     );
 
-    // Usar import dinámico para fs/promises
     const fs = await import('fs/promises');
     await fs.writeFile(outputPath, pdfBuffer);
 
-    this.logger.debug(`PDF saved in: ${outputPath}`, { context });
+    this.logger.debug(`PDF saved to: ${outputPath}`, { context });
     return outputPath;
   }
 
   /**
-   * Método para limpiar caché de templates (útil en desarrollo)
+   * Clear template cache
    */
   clearTemplateCache(templateName?: string): void {
-    const context = `${this.context}generateAndSavePdf`;
     if (templateName) {
       this.compiledTemplates.delete(templateName);
       this.logger.debug(`Template "${templateName}" removed from cache`, {
-        context,
+        context: `${this.context}clearTemplateCache`,
       });
     } else {
       this.compiledTemplates.clear();
-      this.logger.debug('All templates removed from cache', { context });
+      this.logger.debug('All templates removed from cache', {
+        context: `${this.context}clearTemplateCache`,
+      });
     }
+  }
+
+  /**
+   * Cleanup on module destruction
+   */
+  async onModuleDestroy(): Promise<void> {
+    await this.closeBrowser();
   }
 }
