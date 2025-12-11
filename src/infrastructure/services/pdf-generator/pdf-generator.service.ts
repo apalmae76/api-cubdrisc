@@ -180,7 +180,18 @@ export class PdfGeneratorService {
       };
 
       // Generate PDF
-      const pdfBuffer = await page.pdf(pdfOptions);
+      const pdfData = await page.pdf(pdfOptions);
+
+      let pdfBuffer: Buffer;
+      if (pdfData instanceof Buffer) {
+        pdfBuffer = pdfData;
+      } else if (pdfData instanceof Uint8Array) {
+        // Convertir Uint8Array a Buffer
+        pdfBuffer = Buffer.from(pdfData);
+      } else {
+        // Fallback: convertir a Buffer de cualquier manera
+        pdfBuffer = Buffer.from(pdfData as any);
+      }
 
       this.logger.debug(
         `PDF generated successfully (${pdfBuffer.length} bytes)`,
