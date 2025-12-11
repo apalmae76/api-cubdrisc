@@ -11,25 +11,16 @@ COPY --chown=node:node package*.json ./
 COPY --from=deps /app/node_modules ./node_modules
 COPY --chown=node:node . .
 RUN npm run build
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
-# AÑADE ESTAS LÍNEAS PARA PHANTOMJS
-RUN apk add --no-cache \
-    phantomjs \
-    fontconfig \
-    freetype \
-    ttf-dejavu \
-    ttf-freefont \
-    ttf-liberation
+# Instala phantomjs-prebuilt como dependencia de producción
+RUN npm install phantomjs-prebuilt --save
+RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 FROM base AS runner
 USER node
 COPY --chown=node:node package.json ./
 COPY --chown=node:node --from=builder /app/node_modules ./node_modules
 COPY --chown=node:node --from=builder /app/dist ./app
-
-# Variable para PhantomJS
-ENV PHANTOMJS_PATH=/usr/bin/phantomjs
 
 EXPOSE 3002
 CMD [ "node", "app/src/main.js" ]

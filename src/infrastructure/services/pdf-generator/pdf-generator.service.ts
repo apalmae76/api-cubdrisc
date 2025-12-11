@@ -125,7 +125,7 @@ export class PdfGeneratorService {
     const context = `${this.context}generatePdfFromTemplate`;
     try {
       const html = this.renderTemplate(templateName, data);
-      const phantomPath = '/usr/bin/phantomjs';
+      const phantomPath = './node_modules/phantomjs-prebuilt/bin/phantomjs';
       /*
       try {
         const phantomjs = await import('phantomjs-prebuilt');
