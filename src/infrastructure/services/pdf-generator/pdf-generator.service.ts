@@ -125,7 +125,8 @@ export class PdfGeneratorService {
     const context = `${this.context}generatePdfFromTemplate`;
     try {
       const html = this.renderTemplate(templateName, data);
-      let phantomPath = 'phantomjs';
+      const phantomPath = '/usr/bin/phantomjs';
+      /*
       try {
         const phantomjs = await import('phantomjs-prebuilt');
         phantomPath = phantomjs.path;
@@ -136,6 +137,7 @@ export class PdfGeneratorService {
           error: phantomError.message,
         });
       }
+        */
       const defaultOptions: pdf.CreateOptions = {
         format: 'A4',
         orientation: 'portrait',
