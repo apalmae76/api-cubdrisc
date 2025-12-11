@@ -1,6 +1,6 @@
 {
   "name": "api",
-  "version": "0.1.20251211",
+  "version": "0.1.20251212",
   "description": "CUBDRISC api backend",
   "author": "PAVA developer team",
   "private": true,
@@ -83,6 +83,7 @@
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
     "pg": "^8.13.1",
+    "phantomjs-prebuilt": "^2.1.16",
     "puppeteer": "^24.31.0",
     "redis": "^4.7.0",
     "redis-om": "^0.4.7",

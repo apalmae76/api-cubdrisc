@@ -14,7 +14,7 @@ export class EnvironmentConfigService
 
   // Aplication data --------------------------------------------
   getAppVersion(): string {
-    return '0.1.20251211';
+    return '0.1.20251212';
   }
   getAppName(): string {
     return 'CUBDRISC api';

@@ -124,10 +124,18 @@ export class PdfGeneratorService {
   ): Promise<Buffer> {
     const context = `${this.context}generatePdfFromTemplate`;
     try {
-      // Renderizar HTML
       const html = this.renderTemplate(templateName, data);
-
-      // Configuración por defecto para PDF
+      let phantomPath = 'phantomjs';
+      try {
+        const phantomjs = await import('phantomjs-prebuilt');
+        phantomPath = phantomjs.path;
+        this.logger.debug(`Using PhantomJS at: ${phantomPath}`, { context });
+      } catch (phantomError) {
+        this.logger.warn(`phantomjs-prebuilt not found, using default path`, {
+          context,
+          error: phantomError.message,
+        });
+      }
       const defaultOptions: pdf.CreateOptions = {
         format: 'A4',
         orientation: 'portrait',
@@ -147,6 +155,7 @@ export class PdfGeneratorService {
           '--load-images=yes',
           '--local-to-remote-url-access=yes',
         ],
+        phantomPath,
       };
 
       // Fusionar opciones personalizadas
